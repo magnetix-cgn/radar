@@ -1,0 +1,50 @@
+name: Radar verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check JavaScript and source model
+        run: |
+          node --check radar.mjs
+          node --check model.mjs
+          node --check scripts/build.mjs
+          node tests/model.test.mjs
+      - name: Check credential configuration
+        run: python3 scripts/check-credentials.py
+      - name: Check local operator access boundary
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Install checksum-pinned Gitleaks
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan full Git history privately
+        run: |
+          set -euo pipefail
+          printf '[extend]\nuseDefault = true\n' > "$RUNNER_TEMP/gitleaks-default.toml"
+          if ! "$RUNNER_TEMP/gitleaks" git . --log-opts='--all --full-history' \
+            --config "$RUNNER_TEMP/gitleaks-default.toml" \
+            --gitleaks-ignore-path /dev/null --ignore-gitleaks-allow \
+            --redact=100 --no-banner --timeout 300 > /dev/null 2>&1; then
+            echo '::error::Credential scan failed or found potential secrets. Hold release and review privately.'
+            exit 1
+          fi
+      - name: Build exact committed static release
+        run: node scripts/build.mjs

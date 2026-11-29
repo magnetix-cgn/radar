@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Eventhacker project radar: current task stages, urgency and source freshness from the Flight Map.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://map.eventhacker.de; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Eventhacker · Project radar</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/brand-typography.css">
+  <link rel="stylesheet" href="radar.css">
+  <script type="module" src="radar.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="eyebrow">PROJECT RADAR / PUBLIC FLIGHT MAP</span><h1>Eventhacker<span>®</span></h1></div>
+    <div class="toolbar"><span id="clock" class="mono"></span><button id="motion" type="button" aria-pressed="false">Pause sweep</button><button id="fullscreen" type="button">Fullscreen</button></div>
+  </header>
+
+  <main>
+    <section class="scope" aria-labelledby="scope-title">
+      <div class="bearing north" aria-hidden="true">000</div><div class="bearing east" aria-hidden="true">090</div><div class="bearing south" aria-hidden="true">180</div><div class="bearing west" aria-hidden="true">270</div>
+      <div class="scope-face" id="scope-face">
+        <div class="grid" aria-hidden="true"></div><div class="sweep" aria-hidden="true"></div>
+        <div class="center-mark" aria-hidden="true">+</div>
+        <div class="ring-label ring-label-inner" aria-hidden="true">EXECUTION</div><div class="ring-label ring-label-outer" aria-hidden="true">PLANNING / HOLD</div>
+        <div id="targets" aria-label="Radar flights"></div>
+      </div>
+      <h2 id="scope-title" class="scope-caption">SCHEMATIC TASK POSITIONS</h2>
+    </section>
+
+    <section class="telemetry panel" aria-labelledby="overview-title">
+      <div class="panel-heading"><h2 id="overview-title">Public sector</h2><span class="mono">READ ONLY</span></div>
+      <dl class="metrics"><div><dt>Active tasks</dt><dd id="active">—</dd></div><div><dt>MAYDAY / PAN PAN</dt><dd id="urgent">—</dd></div></dl>
+      <p class="boundary">Approved public sources only.<br><strong>No global all-clear.</strong></p>
+      <p id="health" class="health" role="status" aria-live="polite">Checking data …</p>
+      <dl class="timestamps"><dt>Source timestamp</dt><dd id="checked">Not yet confirmed</dd><dt>Last fetched</dt><dd id="received">Not yet confirmed</dd></dl>
+      <button id="refresh" type="button">Refresh now ↻</button>
+      <details id="source-details"><summary>Sources &amp; coverage <span id="source-count"></span></summary><p id="coverage"></p><ul id="sources"></ul></details>
+      <div class="legend" aria-label="Legend"><span data-tone="normal">Normal</span><span data-tone="blocked">Blocked</span><span data-tone="pan-pan">PAN PAN</span><span data-tone="mayday">MAYDAY</span><span data-tone="nordo">NORDO</span><span class="stale-key">Stale: dashed markers</span></div>
+    </section>
+
+    <section class="traffic panel" aria-labelledby="traffic-title">
+      <div class="panel-heading"><h2 id="traffic-title">Sector flights</h2><span id="visible-count" class="mono">—</span></div>
+      <label class="search">Find a task<input id="search" type="search" placeholder="ID, title or status" autocomplete="off"></label>
+      <label class="search">Urgency<select id="urgency-filter"><option value="">All flights</option><option value="pan-pan">PAN PAN</option><option value="mayday">MAYDAY</option></select></label>
+      <label class="closed-filter"><input id="include-closed" type="checkbox"> Include closed tasks</label>
+      <ul id="flights" class="flight-list" aria-label="Flight list"></ul><p id="empty">Loading flight data …</p>
+    </section>
+    <noscript><p class="noscript">JavaScript is required for this radar. Current tasks: <a href="https://map.eventhacker.de/">https://map.eventhacker.de/</a></p></noscript>
+  </main>
+
+  <footer><p><strong>Flights are projects, not real aircraft.</strong> Sweep and positions are schematic, without geographic data. Refreshes every minute; not real-time monitoring.</p><a href="https://map.eventhacker.de/">https://map.eventhacker.de/</a></footer>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <button id="close-detail" type="button" class="close">Close ×</button><p id="detail-id" class="eyebrow"></p><h2 id="detail-title"></h2><p id="detail-status" class="detail-status"></p><p id="detail-mission"></p><dl id="detail-meta"></dl><a id="detail-map" class="detail-link">Map Loadsheet</a><a id="detail-issue" class="detail-link" rel="noopener noreferrer" target="_blank" hidden>GitHub issue</a><p class="detail-note">Status and urgency follow the source repository classification. This display does not independently verify release approvals or deployment evidence.</p>
+  </dialog>
+</body>
+</html>
