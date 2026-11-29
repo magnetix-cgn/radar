@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeFeed, health, flightStale, sourceLimited, visibleFlights, urgencyLabel, tone, layout, mapLink, issueLink, STALE_MS, flightTitle, statusLabel, stageLabel} from '../model.mjs';
+import {normalizeFeed, health, flightStale, sourceLimited, visibleFlights, urgencyLabel, tone, layout, mapLink, issueLink, STALE_MS, flightTitle, statusLabel, stageLabel, destination, course, routeMotion} from '../model.mjs';
 
 const now = Date.parse('2026-11-29T21:00:00Z');
 const timestamp = new Date(now).toISOString();
@@ -74,4 +74,25 @@ test('English display preserves source classification and prefers supplied Engli
   assert.equal(statusLabel(flight({status:'Unknown upstream text'})),'Unknown upstream text');
   assert.equal(urgencyLabel(flight({urgency:'__proto__'})),'URGENCY UNKNOWN');
   assert.match(stageLabel(flight({stage:'constructor'})),/Unknown stage/);
+});
+
+test('project routes require verified repositories or explicit confirmed codes', () => {
+  for (const [repository, code] of [['eventhacker-website','EHW'],['picologic-website','PL'],['bollwerk.website','BW']]) {
+    assert.equal(destination(flight({repository:`magnetix-cgn/${repository}`})).code,code);
+  }
+  assert.equal(destination(flight({title:'EHW Picologic Bollwerk'})),null);
+  assert.equal(destination(flight({repository:'other/eventhacker-website'})),null);
+  assert.equal(destination(flight({repository:'magnetix-cgn/eventhacker-website',destination_code:'UNKNOWN'})),null);
+  assert.equal(destination(flight({destination_code:'BW'})).code,'BW');
+});
+test('north-facing aircraft follow cardinal courses and do not invent stationary headings', () => {
+  const origin={x:50,y:50};
+  for (const [target,degrees] of [[{x:50,y:0},0],[{x:100,y:50},90],[{x:50,y:100},180],[{x:0,y:50},270]]) assert.equal(course(origin,target),degrees);
+  assert.equal(course(origin,origin),null); assert.equal(course(origin,null),null);
+});
+test('only current unblocked airborne tasks with confirmed targets animate', () => {
+  const active=flight({destination_code:'PL',stage:'airborne'});
+  assert.equal(routeMotion(active,false),true);
+  for (const change of [{blocked:true},{state:'closed'},{stage:'holding'},{stage:'paused'},{stage:'landed'},{destination_code:'unknown'}]) assert.equal(routeMotion({...active,...change},false),false);
+  assert.equal(routeMotion(active,true),false);
 });

@@ -92,3 +92,26 @@ export function issueLink(flight) {
     return url.protocol === 'https:' && url.hostname === 'github.com' && !url.username && !url.password && !url.port && url.pathname === expected && !url.search && !url.hash ? url.href : null;
   } catch { return null; }
 }
+
+export const DESTINATIONS = Object.freeze({
+  EHW: Object.freeze({code:'EHW', name:'Eventhacker website', x:50, y:7}),
+  PL: Object.freeze({code:'PL', name:'Picologic', x:87, y:72}),
+  BW: Object.freeze({code:'BW', name:'Bollwerk website', x:13, y:72}),
+});
+const PROJECT_DESTINATIONS = Object.freeze({
+  'magnetix-cgn/eventhacker-website':'EHW',
+  'magnetix-cgn/picologic-website':'PL',
+  'magnetix-cgn/bollwerk.website':'BW',
+});
+export function destination(flight) {
+  const explicit = text(flight.destination_code).trim();
+  const code = explicit || PROJECT_DESTINATIONS[flight.repository];
+  return Object.hasOwn(DESTINATIONS, code) ? DESTINATIONS[code] : null;
+}
+export function course(from, to) {
+  if (!to || (from.x === to.x && from.y === to.y)) return null;
+  return (Math.atan2(to.x - from.x, from.y - to.y) * 180 / Math.PI + 360) % 360;
+}
+export function routeMotion(flight, stale) {
+  return !stale && !flight.blocked && flight.state === 'open' && flight.stage === 'airborne' && Boolean(destination(flight));
+}

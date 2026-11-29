@@ -227,24 +227,42 @@ main {
   z-index:4;
   background:#3c647766
 }
-.target:before {
-  content:"";
+.target-plane {
   display:block;
-  width:9px;
-  height:9px;
-  border:2px solid var(--tone);
-  background:#0a1e25;
-  transform:rotate(45deg);
+  width:22px;
+  height:22px;
   margin:auto;
-  box-shadow:0 0 14px color-mix(in srgb,var(--tone),transparent 50%)
+  fill:var(--tone);
+  stroke:#061016;
+  stroke-width:.6;
+  transform:rotate(var(--heading,0deg));
+  filter:drop-shadow(0 0 5px var(--tone))
 }
-.target[data-tone="mayday"]:before {
-  background:var(--red)
+.target.stale .target-plane {
+  fill:transparent;
+  stroke:var(--tone);
+  stroke-dasharray:2 1;
+  filter:none
 }
-.target.stale:before {
-  border-style:dashed;
-  box-shadow:none
+.target.enroute {animation:project-flight 24s linear infinite}
+.scope.paused .target.enroute {animation-play-state:paused}
+@keyframes project-flight {
+  from {left:var(--from-x);top:var(--from-y)}
+  to {left:var(--to-x);top:var(--to-y)}
 }
+.project-destination {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  border:1px solid var(--cyan);
+  border-radius:4px;
+  background:#061016;
+  padding:3px 6px;
+  font:10px ui-monospace,monospace;
+  pointer-events:none
+}
+.project-destination-ehw {left:50%;top:7%}
+.project-destination-pl {left:87%;top:72%}
+.project-destination-bw {left:13%;top:72%}
 .target span {
   position:absolute;
   top:30px;
@@ -261,7 +279,7 @@ main {
   color:#b3c5ca;
   font-size:8px
 }
-.target[aria-pressed="true"]:before {
+.target[aria-pressed="true"] {
   outline:2px solid white;
   outline-offset:4px
 }
@@ -407,7 +425,7 @@ details p {
   height:5px;
   background:var(--tone,var(--cyan));
   margin-right:5px;
-  transform:rotate(45deg)
+  border-radius:50%
 }
 .stale-key {
   width:100%
@@ -797,7 +815,7 @@ html {
 .search select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:4px;background:#061118;color:var(--ink);padding:9px;font:inherit}
 #targets.dense .target span{display:none}
 #targets.dense .target:hover span,#targets.dense .target:focus-visible span{display:block}
-#targets.dense .target:before{width:5px;height:5px;border-width:1px;box-shadow:none}
+#targets.dense .target-plane{width:16px;height:16px;filter:none}
 #targets.dense .target[data-tone="pan-pan"]:before,#targets.dense .target[data-tone="mayday"]:before{width:9px;height:9px;border-width:2px;background:var(--tone)}
 #targets.dense .target[data-tone="pan-pan"],#targets.dense .target[data-tone="mayday"]{z-index:3}
 
@@ -805,3 +823,5 @@ html {
 h1 span{font-size:.45em;vertical-align:super;color:var(--ink)}
 
 .search select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:4px;background:#061118;color:var(--ink);padding:9px;font:inherit}
+
+@media(prefers-reduced-motion:reduce) {.target.enroute {animation:none}}
