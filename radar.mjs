@@ -72,6 +72,11 @@ function render() {
     marker.setAttribute('aria-label', `${flight.id}: ${flightTitle(flight)}. ${stageLabel(flight)} · ${urgencyLabel(flight)}${flight.blocked ? ' · blocked' : ''}${stale ? ' · stale' : ''}. Open details`);
     marker.title = `${flight.id}: ${flightTitle(flight)}`;
     const point = positions.get(flight.id); marker.style.left = `${point.x}%`; marker.style.top = `${point.y}%`; marker.dataset.side = point.x > 60 ? 'left' : 'right';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true'); icon.classList.add('target-plane');
+    const silhouette = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    silhouette.setAttribute('d', 'M12 2 14 4 14 9 22 14 22 17 14 14 14 19 17 21 17 23 12 21 7 23 7 21 10 19 10 14 2 17 2 14 10 9 10 4Z');
+    icon.append(silhouette); marker.append(icon);
     marker.append(element('span',shortId(flight)),element('span',`${stageLabel(flight)} · ${urgencyLabel(flight)}${flight.blocked ? ' · BLOCKED' : ''}`,'target-state'));
     marker.addEventListener('click', () => selectFlight(flight)); $('targets').append(marker);
     const row = element('li'); const button = element('button'); button.type = 'button'; button.dataset.flight = flight.id; button.dataset.tone = tone(flight);
