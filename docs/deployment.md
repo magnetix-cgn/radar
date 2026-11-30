@@ -1,63 +1,82 @@
-# Radar deployment proposal and release gates
+# Radar deployment runbook
 
 Target: https://radar.eventhacker.de/
 Task: https://github.com/magnetix-cgn/radar/issues/1
 
-## Observed state, 29 November 2026
+The operator approved the dedicated DNS, Apache/TLS and immutable static-release
+setup on 30 November 2026 after reviewing the original proposal. This authorization
+covers Radar hosting and deployment; separate application follow-up PRs retain
+their own review scope.
 
-The repository had one README commit, no deployment workflow and no Pages site.
-Read-only inspection of the authorized Apache host found no dedicated Radar
-virtual host or `/var/www/radar` root. Matches for EventRadar are a different
-application. The exact Radar hostname failed resolution from the checking host;
-global authoritative DNS state is not established.
+## Release
 
-No hosting mechanism, DNS record or Apache configuration has been activated.
-Canonical HTKI rules require approval to establish a missing release mechanism.
+Develop locally, run the model/access-boundary checks and shell syntax checks,
+then commit and push through the existing guarded Git Skill. Its configuration
+policy and checksum-pinned secret scan must pass for outgoing commits. Preserve
+branch protection and require successful Radar verification for the exact main
+commit. A green verification run builds the package; it does not deploy it.
 
-## Proposed setup to approve
+From a clean checkout at the pushed main commit, with the existing authenticated
+GitHub CLI and root SSH access to `ai`:
 
-Use the existing Eventhacker Apache host (`ai`, observed IPv4 94.130.7.235).
-Verify authoritative DNS and current records before mutation. Propose an A record
-`radar.eventhacker.de` to that verified host only if DNS inspection confirms this
-target is appropriate. Preserve unrelated records, including AAAA/CNAME.
+```sh
+bash scripts/deploy-to-ai.sh
+```
 
-Create a dedicated static Apache virtual host with document root
-`/var/www/radar/current`. Keep immutable releases in
-`/var/www/radar/releases/<full-commit-sha>/` and a deployment log outside the public
-root. Provision a certificate for the exact hostname through the existing
-certificate workflow after DNS/HTTP-01 readiness. Do not weaken TLS or access.
+The command verifies exact-commit CI, builds only the public asset allowlist,
+checks package checksums and stages the committed installer and archive over SSH.
+The installer locks deployment, rejects unmanaged roots and changed current
+releases, validates archive contents/checksums/version, installs an immutable
+`/var/www/radar/releases/<full-commit-sha>/` and atomically replaces `current`.
+The previous release is retained. Activation is recorded in `/var/www/radar/deploy.log`.
+The checkout, operator server, tests, credentials and reports are never published.
+There is no background push-to-production watcher.
 
-The release mechanism should consume the clean repository's `.runtime/dist/`
-artifact for the verified commit, validate SHA256SUMS/version.json, acquire a
-dedicated server lock, check the existing release for unexpected changes, and
-atomically replace `current` after validation. Retain the previous release for
-explicit rollback. Never publish the checkout, tests, reports or credentials.
-Never edit application source directly on the target server.
+## Initial hosting
 
-Implement and install this mechanism as a reviewed repository commit after setup
-approval, through the infrastructure release workflow. This proposal is not an
-already-established deployment command.
+Use the existing Eventhacker Apache host, verified IPv4 `94.130.7.235`.
+Before DNS mutation export the authoritative Hetzner zone and record the previous
+Radar A/AAAA/CNAME state. Create only the approved `radar` A RRSet with that IPv4
+and TTL 300. Preserve unrelated records; stop for conflicting existing records.
+Verify authoritative DNS and public resolution before certificate issuance.
 
-## Release checks
+After the static package is activated, use the committed XvX hosting skill:
 
-1. Confirm native Secret Scanning and Push Protection. Both reported enabled at
-   preflight. They cover supported patterns, not every arbitrary secret.
-2. Scan staged Git objects and outgoing history using the existing credential
-   policy and Gitleaks. Keep findings private. Current fetched history coverage
-   excludes deleted/unreachable refs and non-Git surfaces.
-3. Require `verify` (Radar verification) on the release branch, including for
-   administrators. Verify the actual configuration, not merely a workflow file.
-4. Require a successful `verify` result for the exact release SHA before deploy.
-   Native protection, local review and post-push Actions are separate layers.
-5. Run model tests, browser checks, failure/staleness checks, keyboard/dialog/
-   search checks and static package checksum validation.
-6. Verify HTTPS, exact version.json commit, assets, public-feed access, task status
-   and coverage warnings. Report deployment/live verification separately.
-7. Publish/update and verify this issue's Loadsheet through the existing Map
-   workflow. Issue creation alone is not Loadsheet publication verification.
-8. Update issue 1 with verified evidence and URLs. Send the authorized completion
-   email through localmail, accurately stating pending steps.
+```sh
+# execute as root on the SSH target through the release wrapper
+HOSTING_RELEASE=<verified-pushed-XvX-commit> bash skills-available/hosting_hetzner/scripts/deploy-letsencrypt.sh \
+  radar.eventhacker.de /var/www/radar/current magnetix@eventhacker.de root@ai
+```
 
-Set security headers, allow only the public Map API in CSP connect-src, serve
-`.mjs` as JavaScript, disable indexes and deny framing. HTML has a baseline CSP;
-Apache should also set frame-ancestors, nosniff and a suitable referrer policy.
+The wrapper requires its exact committed installer files to match the pushed
+XvX workflow. It provisions the dedicated Apache HTTP/HTTPS virtual hosts, uses
+the existing Certbot and HTTP-01 workflow, retains configuration backups and
+installs a renewal reload hook. Do not modify unrelated XvX work to run it.
+The public package supplies Apache security headers, JavaScript MIME types,
+no-cache release metadata and disabled directory indexes through `.htaccess`.
+
+## Acceptance and rollback
+
+Verify public A/AAAA/CNAME, HTTP redirect, TLS hostname/chain/dates, HTTPS 200,
+exact `version.json` commit and every public asset hash. Check `.mjs` MIME type,
+security headers, denied hidden/source paths and the public Map feed/CORS.
+Use the live browser to check successful data loading, desktop/mobile layout,
+search, urgency filter, detail links and console errors. Source limitations must
+remain visible; do not claim private-source coverage.
+
+The previous immutable release remains available. For rollback, prepare and push
+a focused revert commit and deploy it through the same guarded exact-commit path.
+Never edit a live release or replace a symlink around deployment checks.
+
+After acceptance, update issue 1 and its public-safe Map Loadsheet through the
+established Map release workflow, verify the published revision and send the
+standing-authorized localmail completion notification. Report application
+activation, HTTPS verification and Loadsheet publication separately.
+
+## Original observation
+
+On 29 November 2026 the repository had no hosting workflow. On 30 November 2026,
+authoritative DNS returned NXDOMAIN and the intended host had no exact Radar
+Apache site, release root or certificate configuration. The earlier successful
+Radar verification runs had not deployed an application. The dedicated setup
+was approved after this distinction was confirmed.
