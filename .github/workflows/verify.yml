@@ -19,6 +19,7 @@ jobs:
           persist-credentials: false
       - name: Check JavaScript and source model
         run: |
+          bash -n scripts/deploy-to-ai.sh scripts/install-release.sh
           node --check radar.mjs
           node --check model.mjs
           node --check scripts/build.mjs
