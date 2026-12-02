@@ -1,4 +1,4 @@
-import {OPERATOR_MODE, FEED_URL, text, flightTitle, statusLabel, isActive, urgencyLabel, tone, stageLabel, normalizeFeed, sourceLimited, flightStale, health, visibleFlights, layout, mapLink, issueLink} from './model.mjs';
+import {OPERATOR_MODE, FEED_URL, text, flightTitle, statusLabel, isActive, urgencyLabel, tone, stageLabel, normalizeFeed, sourceLimited, flightStale, health, visibleFlights, layout, mapLink, issueLink, flightMotion} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const timeFormat = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Berlin', dateStyle:'short', timeStyle:'medium'});
@@ -61,7 +61,8 @@ function render() {
   $('urgent').textContent = active ? String(active.filter(flight => ['mayday','pan-pan'].includes(flight.urgency)).length) : '—';
   const flights = visibleFlights(data, $('search').value, $('include-closed').checked).filter(flight => !$('urgency-filter').value || flight.urgency === $('urgency-filter').value);
   $('targets').classList.toggle('dense', flights.length > 40);
-  const positions = layout(flights);
+  const positions = layout(data?.flights || []);
+  $('targets').classList.toggle('crowded', flights.length > 16);
   $('visible-count').textContent = data ? `${flights.length} VISIBLE` : '—';
   $('targets').replaceChildren();
   $('flights').replaceChildren();
@@ -72,11 +73,18 @@ function render() {
     marker.setAttribute('aria-label', `${flight.id}: ${flightTitle(flight)}. ${stageLabel(flight)} · ${urgencyLabel(flight)}${flight.blocked ? ' · blocked' : ''}${stale ? ' · stale' : ''}. Open details`);
     marker.title = `${flight.id}: ${flightTitle(flight)}`;
     const point = positions.get(flight.id); marker.style.left = `${point.x}%`; marker.style.top = `${point.y}%`; marker.dataset.side = point.x > 60 ? 'left' : 'right';
+    marker.style.setProperty('--heading', `${point.heading}deg`);
+    marker.style.setProperty('--drift-x', `${Math.cos(point.heading * Math.PI / 180) * 3}px`);
+    marker.style.setProperty('--drift-y', `${Math.sin(point.heading * Math.PI / 180) * 3}px`);
+    marker.style.setProperty('--flight-duration', `${14 + flight.id.length % 9}s`);
+    marker.style.setProperty('--flight-delay', `-${flight.number % 17 || 0}s`);
+    marker.classList.toggle('drifting', flightMotion(flight, stale));
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true'); icon.classList.add('target-plane');
     const silhouette = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     silhouette.setAttribute('d', 'M12 2 14 4 14 9 22 14 22 17 14 14 14 19 17 21 17 23 12 21 7 23 7 21 10 19 10 14 2 17 2 14 10 9 10 4Z');
     icon.append(silhouette); marker.append(icon);
+    marker.append(element('b',`#${flight.number ?? '?'}`,'target-number'));
     marker.append(element('span',shortId(flight)),element('span',`${stageLabel(flight)} · ${urgencyLabel(flight)}${flight.blocked ? ' · BLOCKED' : ''}`,'target-state'));
     marker.addEventListener('click', () => selectFlight(flight)); $('targets').append(marker);
     const row = element('li'); const button = element('button'); button.type = 'button'; button.dataset.flight = flight.id; button.dataset.tone = tone(flight);
@@ -115,7 +123,7 @@ async function load() {
 function setMotion() {
   document.querySelector('.scope').classList.toggle('paused',motionPaused);
   $('motion').setAttribute('aria-pressed',String(motionPaused));
-  $('motion').textContent = motionPaused ? 'Resume sweep' : 'Pause sweep';
+  $('motion').textContent = motionPaused ? 'Resume motion' : 'Pause motion';
   $('motion').disabled = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if ($('motion').disabled) $('motion').textContent = 'Reduced motion';
 }

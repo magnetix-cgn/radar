@@ -15,7 +15,7 @@
 <body>
   <header>
     <div class="brand"><span class="eyebrow">PROJECT RADAR / PUBLIC FLIGHT MAP</span><h1>Eventhacker<span>®</span></h1></div>
-    <div class="toolbar"><span id="clock" class="mono"></span><button id="motion" type="button" aria-pressed="false">Pause sweep</button><button id="fullscreen" type="button">Fullscreen</button></div>
+    <div class="toolbar"><span id="clock" class="mono"></span><button id="motion" type="button" aria-pressed="false">Pause motion</button><button id="fullscreen" type="button">Fullscreen</button></div>
   </header>
 
   <main>
@@ -24,10 +24,10 @@
       <div class="scope-face" id="scope-face">
         <div class="grid" aria-hidden="true"></div><div class="sweep" aria-hidden="true"></div>
         <div class="center-mark" aria-hidden="true">+</div>
-        <div class="ring-label ring-label-inner" aria-hidden="true">EXECUTION</div><div class="ring-label ring-label-outer" aria-hidden="true">PLANNING / HOLD</div>
+        <div class="ring-label ring-label-inner" aria-hidden="true">BACKLOG / HOLD</div><div class="ring-label ring-label-outer" aria-hidden="true">RELEASE / DEPLOYMENT</div>
         <div id="targets" aria-label="Radar flights"></div>
       </div>
-      <h2 id="scope-title" class="scope-caption">SCHEMATIC TASK POSITIONS</h2>
+      <h2 id="scope-title" class="scope-caption">OUTWARD = LATER TASK STAGE</h2>
     </section>
 
     <section class="telemetry panel" aria-labelledby="overview-title">
@@ -51,7 +51,7 @@
     <noscript><p class="noscript">JavaScript is required for this radar. Current tasks: <a href="https://map.eventhacker.de/">https://map.eventhacker.de/</a></p></noscript>
   </main>
 
-  <footer><p><strong>Flights are projects, not real aircraft.</strong> Sweep and positions are schematic, without geographic data. Refreshes every minute; not real-time monitoring.</p><a href="https://map.eventhacker.de/">https://map.eventhacker.de/</a></footer>
+  <footer><p><strong>Flights are projects, not real aircraft.</strong> From the centre outward: backlog, preparation, work, approval, deployment, landed. HOLD has no confirmed progress and stays in the inner area. Spacing within each stage and gentle drift are illustrative, not completion percentages or live activity. Hover, focus or tap an aircraft for its full task. Refreshes every minute.</p><a href="https://map.eventhacker.de/">https://map.eventhacker.de/</a></footer>
 
   <dialog id="detail" aria-labelledby="detail-title">
     <button id="close-detail" type="button" class="close">Close ×</button><p id="detail-id" class="eyebrow"></p><h2 id="detail-title"></h2><p id="detail-status" class="detail-status"></p><p id="detail-mission"></p><dl id="detail-meta"></dl><a id="detail-map" class="detail-link">Map Loadsheet</a><a id="detail-issue" class="detail-link" rel="noopener noreferrer" target="_blank" hidden>GitHub issue</a><p class="detail-note">Status and urgency follow the source repository classification. This display does not independently verify release approvals or deployment evidence.</p>
