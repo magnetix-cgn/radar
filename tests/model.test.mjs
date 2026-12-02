@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeFeed, health, flightStale, sourceLimited, visibleFlights, urgencyLabel, tone, layout, mapLink, issueLink, STALE_MS, flightTitle, statusLabel, stageLabel} from '../model.mjs';
+import {normalizeFeed, health, flightStale, sourceLimited, visibleFlights, urgencyLabel, tone, layout, mapLink, issueLink, STALE_MS, flightTitle, statusLabel, stageLabel, flightMotion} from '../model.mjs';
 
 const now = Date.parse('2026-11-29T21:00:00Z');
 const timestamp = new Date(now).toISOString();
@@ -47,7 +47,33 @@ test('layout is schematic, deterministic and places every unique task inside the
   const flights = Array.from({length:30},(_,index) => flight({id:`task#${index}`,stage:index%2 ? 'gate' : 'taxi'}));
   const result = layout(flights);
   assert.equal(result.size,flights.length); assert.deepEqual(layout([...flights].reverse()),result);
-  for (const point of result.values()) assert.ok(Math.hypot(point.x-50,point.y-50) <= 40);
+  for (const point of result.values()) assert.ok(Math.hypot(point.x-50,point.y-50) <= 44);
+});
+test('outward headings and distinct radii reflect ordered source stages, not task age', () => {
+  const stages = ['gate','pushback','taxi','ready','airborne','landed'];
+  const points = layout(stages.map(stage => flight({id:stage,stage})));
+  let previous = 0;
+  for (const stage of stages) {
+    const point = points.get(stage), radius = Math.hypot(point.x-50,point.y-50);
+    assert.ok(radius > previous); previous = radius;
+    assert.ok(Math.abs(Math.sin(point.heading*Math.PI/180) - (point.x-50)/radius) < 1e-10);
+    assert.ok(Math.abs(-Math.cos(point.heading*Math.PI/180) - (point.y-50)/radius) < 1e-10);
+  }
+});
+test('a crowded backlog spreads into lanes and filtering preserves coordinates', () => {
+  const flights = Array.from({length:25}, (_,i) => flight({id:`task#${i}`,stage:i === 0 ? 'holding' : 'gate'}));
+  const points = layout(flights);
+  const radii = [...points.values()].map(point => Math.hypot(point.x-50,point.y-50));
+  assert.ok(Math.max(...radii)-Math.min(...radii) > 15);
+  const selected = visibleFlights(feed({flights}),'task#1');
+  for (const item of selected) assert.deepEqual(points.get(item.id),layout([...flights].reverse()).get(item.id));
+  const values = [...points.values()];
+  for (let i=0;i<values.length;i++) for (let j=i+1;j<values.length;j++) assert.ok(Math.hypot(values[i].x-values[j].x,values[i].y-values[j].y) > 6);
+});
+test('illustrative drift stops for stale, blocked, held, unknown and completed tasks', () => {
+  for (const stage of ['gate','pushback','taxi','ready','airborne']) assert.equal(flightMotion(flight({stage}),false),true);
+  for (const change of [{blocked:true},{state:'closed'},{stage:'holding'},{stage:'paused'},{stage:'landed'},{stage:'unknown'}]) assert.equal(flightMotion(flight(change),false),false);
+  assert.equal(flightMotion(flight(),true),false);
 });
 test('click-through URLs encode task IDs and reject arbitrary or credential-bearing destinations',() => {
   assert.equal(new URL(mapLink(flight({id:'owner/radar#1&x=y'}))).searchParams.get('flight'),'owner/radar#1&x=y');

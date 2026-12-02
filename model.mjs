@@ -68,17 +68,29 @@ export function visibleFlights(data, query = '', includeClosed = false) {
     .sort((a,b) => priority[tone(a)] - priority[tone(b)] || a.id.localeCompare(b.id));
 }
 export function layout(flights) {
-  // Schematic stage rings, evenly spaced for legibility; no geographic data.
+  // Later source stages sit farther out; lanes within a stage only add spacing.
   const positions = new Map();
-  for (const execution of [false, true]) {
-    const group = flights.filter(flight => ['pushback','taxi','ready','airborne'].includes(flight.stage) === execution).sort((a,b) => a.id.localeCompare(b.id));
+  const bands = {gate:[10,29], scheduled:[10,29], unscheduled:[10,29], pushback:[30,32], taxi:[33,35], holding:[10,29], paused:[10,29], diverted:[10,29], ready:[36,38], airborne:[39,41], landed:[42,44], cancelled:[10,29], history:[42,44]};
+  const groups = new Map();
+  for (const flight of flights) {
+    const band = Object.hasOwn(bands, flight.stage) ? bands[flight.stage] : [10,29];
+    const key = band.join(':');
+    if (!groups.has(key)) groups.set(key, {band, flights:[]});
+    groups.get(key).flights.push(flight);
+  }
+  for (const {band:[inner, outer], flights:group} of groups.values()) {
+    group.sort((a,b) => a.id.localeCompare(b.id));
     group.forEach((flight,index) => {
-      const angle = (index / group.length * 360 + (execution ? 20 : 8)) * Math.PI / 180;
-      const radius = group.length > 40 ? (execution ? 10 : 28) + (index % 4) * 3 : execution ? 20 : 37;
-      positions.set(flight.id,{x:50 + Math.sin(angle) * radius,y:50 - Math.cos(angle) * radius});
+      const angle = (index * 137.507764 + inner * 13) * Math.PI / 180;
+      const radius = Math.sqrt(inner ** 2 + (index + .5) / group.length * (outer ** 2 - inner ** 2));
+      positions.set(flight.id,{x:50 + Math.sin(angle) * radius,y:50 - Math.cos(angle) * radius,heading:(angle * 180 / Math.PI) % 360});
     });
   }
   return positions;
+}
+export function flightMotion(flight, stale) {
+  // Gentle illustrative drift never advances the reported task stage.
+  return !stale && !flight.blocked && isActive(flight) && ['gate','pushback','taxi','ready','airborne'].includes(flight.stage);
 }
 export function mapLink(flight) {
   const url = new URL('https://map.eventhacker.de/');

@@ -235,6 +235,7 @@ main {
   fill:var(--tone);
   stroke:#061016;
   stroke-width:.6;
+  transform:rotate(var(--heading,0deg));
   filter:drop-shadow(0 0 5px var(--tone))
 }
 .target.stale .target-plane {
@@ -242,6 +243,13 @@ main {
   stroke:var(--tone);
   stroke-dasharray:2 1;
   filter:none
+}
+.target-number {display:none}
+.target.drifting {animation:flight-drift var(--flight-duration,18s) ease-in-out var(--flight-delay,0s) infinite alternate}
+.scope.paused .target.drifting,.target.drifting:hover,.target.drifting:focus-visible {animation-play-state:paused}
+@keyframes flight-drift {
+  from {transform:translate(calc(-50% - var(--drift-x)),calc(-50% - var(--drift-y)))}
+  to {transform:translate(calc(-50% + var(--drift-x)),calc(-50% + var(--drift-y)))}
 }
 .target span {
   position:absolute;
@@ -620,9 +628,12 @@ footer {
 @media(max-width:760px) {
   header {
   align-items:flex-start;
+  flex-wrap:wrap;
   gap:10px;
   padding:20px 18px
 }
+.brand {flex:1 0 100%}
+.brand h1 {white-space:nowrap}
 h1 {
   font-size:27px
 }
@@ -633,7 +644,8 @@ h1 {
   gap:6px;
   flex-wrap:wrap;
   justify-content:flex-end;
-  max-width:155px
+  max-width:none;
+  width:100%
 }
 .toolbar button {
   font-size:10px;
@@ -719,6 +731,7 @@ dialog h2 {
 }
 
 @media(prefers-reduced-motion:reduce) {
+  .target.drifting {animation:none}
   .sweep {
   animation:none;
   opacity:.3
@@ -798,6 +811,11 @@ html {
 #targets.dense .target-plane{width:16px;height:16px;filter:none}
 #targets.dense .target[data-tone="pan-pan"] .target-plane,#targets.dense .target[data-tone="mayday"] .target-plane{width:22px;height:22px}
 #targets.dense .target[data-tone="pan-pan"],#targets.dense .target[data-tone="mayday"]{z-index:3}
+
+#targets.crowded .target span {display:none}
+#targets.crowded .target-number {display:block;position:absolute;top:31px;left:50%;transform:translateX(-50%);font:8px ui-monospace,monospace;color:var(--tone);background:#061016cc;padding:1px 2px;white-space:nowrap;pointer-events:none}
+#targets.crowded .target:hover span,#targets.crowded .target:focus-visible span,#targets.crowded .target[aria-pressed="true"] span {display:block;z-index:5}
+#targets.crowded .target:hover .target-number,#targets.crowded .target:focus-visible .target-number {display:none}
 
 /* Eventhacker identity: published display/body fonts and cyan on midnight blue. */
 h1 span{font-size:.45em;vertical-align:super;color:var(--ink)}

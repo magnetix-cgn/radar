@@ -28,6 +28,17 @@ and timestamps, refreshes once per minute and shows the last successful data
 as stale after failed refresh. It never falls back from a failed private feed
 to misleading public-only coverage. Radar positions are symbolic.
 
+Aircraft face outward. Source stages progress from the centre through backlog,
+preparation, work, approval and deployment to landed at the edge. HOLD, paused,
+diverted and unknown stages have no confirmed progress and share the inner area.
+Spiral spacing within a stage is only for legibility, not a completion percentage.
+Filters use the full feed layout so remaining markers keep their coordinates.
+Fresh, open, unblocked tasks gently drift within their stage; this is illustrative
+and does not imply execution or advance a stage. Stale, held and completed tasks
+stay still. Pause motion and reduced-motion preferences stop aircraft and sweep.
+Crowded views show issue numbers; hover, keyboard focus or tapping opens the full
+task identity, which is also available in the searchable task list.
+
 Run model checks with `node --test tests/model.test.mjs`.
 Deployment and Loadsheet publication remain separate release steps.
 
